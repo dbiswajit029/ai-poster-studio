@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Poster Studio (Free)</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 16px; background:#f6f7fb; }
+    .wrap { display:grid; grid-template-columns: 360px 1fr; gap:16px; }
+    .panel { background:#fff; border-radius:14px; padding:14px; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+    h2 { margin: 0 0 10px; font-size: 18px; }
+    label { display:block; font-size: 13px; margin: 10px 0 6px; color:#333; }
+    input, textarea, select, button {
+      width:100%; padding:10px; border-radius:10px; border:1px solid #d9dbe6; font-size:14px;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    button { cursor:pointer; border:none; background:#2f5cff; color:#fff; font-weight:700; margin-top:10px; }
+    button.secondary { background:#111827; }
+    button.light { background:#eef2ff; color:#1f2a44; border:1px solid #dbe3ff; }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .hint { font-size:12px; color:#666; margin-top:6px; line-height:1.35; }
+    #stageWrap { background:#fff; border-radius:14px; padding:14px; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+    #canvas { border:1px dashed #c9cce0; border-radius:10px; }
+    .tools a { display:block; text-decoration:none; margin-top:8px; padding:10px; border-radius:10px;
+      border:1px solid #d9dbe6; background:#fff; color:#111; font-weight:600; }
+    .tools a:hover { background:#f2f5ff; }
+    .mini { font-size:12px; color:#555; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <h1 style="margin:0 0 14px;">AI Poster Studio (Free Webpage)</h1>
+
+  <div class="wrap">
+    <div class="panel">
+      <h2>1) Upload Objects</h2>
+
+      <label>Student Photo (JPG/PNG)</label>
+      <input id="photo" type="file" accept="image/*" />
+
+      <label>Institute Logo</label>
+      <input id="logo1" type="file" accept="image/*" />
+
+      <label>Company/Hospital Logo</label>
+      <input id="logo2" type="file" accept="image/*" />
+
+      <div class="hint">Tip: After adding, you can drag/resize objects on the poster.</div>
+
+      <hr style="border:none;border-top:1px solid #eef0f7;margin:14px 0;">
+
+      <h2>2) Text Details</h2>
+      <label>Headline (e.g., “PLACED STUDENT”) </label>
+      <input id="headline" value="PLACED STUDENT" />
+
+      <label>Student Name</label>
+      <input id="name" placeholder="NEHA DAS" />
+
+      <label>Course / Session</label>
+      <input id="course" placeholder="DMLT • Session 2023–2025" />
+
+      <label>Placement Line</label>
+      <input id="placed" placeholder="Placed at Siu-ka-pha Multispeciality Hospital, Sivasagar" />
+
+      <div class="row">
+        <div>
+          <label>Phone</label>
+          <input id="phone" placeholder="+91XXXXXXXXXX" />
+        </div>
+        <div>
+          <label>Website</label>
+          <input id="web" placeholder="www.apniskills.in" />
+        </div>
+      </div>
+
+      <button id="applyText">Apply / Refresh Text</button>
+      <button class="secondary" id="exportPNG">Export HD PNG</button>
+      <button class="light" id="reset">Reset Poster</button>
+
+      <div class="hint">
+        Export uses higher resolution (good for marketing). If you want A3/A4 exact print sizes, tell me and I’ll modify.
+      </div>
+    </div>
+
+    <div id="stageWrap">
+      <h2 style="margin:0 0 10px;">Poster Canvas (Drag / Resize / Rotate)</h2>
+      <canvas id="canvas" width="1080" height="1350"></canvas>
+
+      <div class="panel tools" style="margin-top:14px;">
+        <h2>Free AI Tools (Open in New Tab)</h2>
+        <div class="mini">Use these when you want AI to auto-generate layouts/templates.</div>
+        <a target="_blank" href="https://www.canva.com/ai-poster-generator/">Canva AI Poster Generator</a>
+        <a target="_blank" href="https://www.adobe.com/express/create/ai/poster">Adobe Express AI Poster Generator</a>
+        <a target="_blank" href="https://designer.microsoft.com/">Microsoft Designer</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/7.0.0/fabric.min.js"></script>
+  <script>
+    const canvas = new fabric.Canvas('canvas', { preserveObjectStacking: true });
+    canvas.setBackgroundColor('#ffffff', canvas.renderAll.bind(canvas));
+
+    // Poster base decorations
+    const border = new fabric.Rect({
+      left: 22, top: 22, width: 1036, height: 1306,
+      fill: 'transparent', stroke: '#e6e9f5', strokeWidth: 3, rx: 22, ry: 22,
+      selectable: false, evented: false
+    });
+    const topBar = new fabric.Rect({
+      left: 22, top: 22, width: 1036, height: 150,
+      fill: '#111827', rx: 22, ry: 22, selectable: false, evented: false
+    });
+    canvas.add(topBar);
+    canvas.add(border);
+
+    // Text objects
+    const tHeadline = new fabric.Textbox('PLACED STUDENT', {
+      left: 180, top: 55, width: 860, fontSize: 54, fill: '#ffffff',
+      fontWeight: '800'
+    });
+
+    const tName = new fabric.Textbox('STUDENT NAME', {
+      left: 60, top: 210, width: 960, fontSize: 64, fill: '#111827',
+      fontWeight: '800'
+    });
+
+    const tCourse = new fabric.Textbox('Course • Session', {
+      left: 60, top: 290, width: 960, fontSize: 34, fill: '#374151',
+      fontWeight: '700'
+    });
+
+    const tPlaced = new fabric.Textbox('Placed at ...', {
+      left: 60, top: 350, width: 960, fontSize: 32, fill: '#111827',
+      lineHeight: 1.25
+    });
+
+    const footer = new fabric.Rect({
+      left: 22, top: 1220, width: 1036, height: 108,
+      fill: '#f3f4f6', rx: 22, ry: 22, selectable: false, evented: false
+    });
+
+    const tContact = new fabric.Textbox('Phone: -   |   Website: -', {
+      left: 60, top: 1250, width: 960, fontSize: 28, fill: '#111827',
+      fontWeight: '700'
+    });
+
+    // Placeholder photo frame
+    const photoFrame = new fabric.Rect({
+      left: 60, top: 440, width: 960, height: 720,
+      fill: '#ffffff', stroke: '#e5e7eb', strokeWidth: 4, rx: 18, ry: 18
+    });
+
+    canvas.add(footer, tHeadline, tName, tCourse, tPlaced, photoFrame, tContact);
+
+    let imgPhoto = null, imgLogo1 = null, imgLogo2 = null;
+
+    function addImageToCanvas(file, opts, cb) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        fabric.Image.fromURL(e.target.result, img => {
+          img.set({ ...opts });
+          img.setControlsVisibility({ mtr: true }); // rotation
+          canvas.add(img);
+          canvas.setActiveObject(img);
+          canvas.requestRenderAll();
+          cb && cb(img);
+        }, { crossOrigin: 'anonymous' });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Upload handlers
+    document.getElementById('photo').addEventListener('change', (ev) => {
+      const f = ev.target.files?.[0]; if (!f) return;
+      if (imgPhoto) canvas.remove(imgPhoto);
+
+      addImageToCanvas(f, { left: 80, top: 460, angle: 0 }, (img) => {
+        // Fit into frame
+        const frameW = 920, frameH = 680;
+        const scale = Math.min(frameW / img.width, frameH / img.height);
+        img.scale(scale);
+        img.set({ left: 60 + (960 - img.getScaledWidth())/2, top: 440 + (720 - img.getScaledHeight())/2 });
+        imgPhoto = img;
+      });
+    });
+
+    document.getElementById('logo1').addEventListener('change', (ev) => {
+      const f = ev.target.files?.[0]; if (!f) return;
+      if (imgLogo1) canvas.remove(imgLogo1);
+
+      addImageToCanvas(f, { left: 50, top: 45 }, (img) => {
+        const targetH = 90;
+        img.scale(targetH / img.height);
+        imgLogo1 = img;
+      });
+    });
+
+    document.getElementById('logo2').addEventListener('change', (ev) => {
+      const f = ev.target.files?.[0]; if (!f) return;
+      if (imgLogo2) canvas.remove(imgLogo2);
+
+      addImageToCanvas(f, { left: 960, top: 45 }, (img) => {
+        const targetH = 90;
+        img.scale(targetH / img.height);
+        img.set({ left: 1030 - img.getScaledWidth() }); // right align
+        imgLogo2 = img;
+      });
+    });
+
+    // Apply text
+    document.getElementById('applyText').addEventListener('click', () => {
+      const headline = document.getElementById('headline').value || 'PLACED STUDENT';
+      const name = document.getElementById('name').value || 'STUDENT NAME';
+      const course = document.getElementById('course').value || 'Course • Session';
+      const placed = document.getElementById('placed').value || 'Placed at ...';
+      const phone = document.getElementById('phone').value || '-';
+      const web = document.getElementById('web').value || '-';
+
+      tHeadline.text = headline.toUpperCase();
+      tName.text = name.toUpperCase();
+      tCourse.text = course;
+      tPlaced.text = placed;
+      tContact.text = `Phone: ${phone}   |   Website: ${web}`;
+      canvas.requestRenderAll();
+    });
+
+    // Export HD PNG (pixelRatio for higher quality)
+    document.getElementById('exportPNG').addEventListener('click', () => {
+      const dataURL = canvas.toDataURL({ format: 'png', quality: 1.0, multiplier: 3 }); // 3x HD
+      const a = document.createElement('a');
+      a.href = dataURL;
+      a.download = 'poster-hd.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    // Reset
+    document.getElementById('reset').addEventListener('click', () => {
+      const keep = [topBar, border, footer, tHeadline, tName, tCourse, tPlaced, photoFrame, tContact];
+      canvas.getObjects().forEach(o => { if (!keep.includes(o)) canvas.remove(o); });
+      imgPhoto = imgLogo1 = imgLogo2 = null;
+      document.getElementById('photo').value = '';
+      document.getElementById('logo1').value = '';
+      document.getElementById('logo2').value = '';
+      canvas.requestRenderAll();
+    });
+  </script>
+</body>
+</html>
